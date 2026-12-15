@@ -96,7 +96,7 @@ class MainActivity : Activity() {
             refresh()
         }, margin(0, 0, 0, 14))
 
-        root.addView(text("እንዴት ይሰራል፦ START ከተጫነ በኋላ Android የScreen capture ፈቃድ ይጠይቃል። በsystem dialog ውስጥ Chrome ወይም Entire screen ይምረጡ፣ Start now ይጫኑ፣ ከዚያ Chrome ውስጥ KonjoBet JetX ይክፈቱ። Floating strip የአሁኑን ንባብ፣ የቀጣይ በረራ የቁጥር ክልል እና audio capture ሁኔታ ያሳያል።", 13f, 0xFF9EB0C4.toInt()), margin(0, 0, 0, 8))
+        root.addView(text("እንዴት ይሰራል፦ START ከተጫነ በኋላ Android የScreen capture ፈቃድ ይጠይቃል። በsystem dialog ውስጥ Start now በመጫን ሙሉ screen እንዲጋራ ይፍቀዱ፣ ከዚያ Chrome ውስጥ KonjoBet JetX ይክፈቱ። Floating strip የአሁኑን ንባብ፣ የቀጣይ በረራ የቁጥር ክልል እና audio capture ሁኔታ ያሳያል።", 13f, 0xFF9EB0C4.toInt()), margin(0, 0, 0, 8))
 
         root.addView(text("ገደቦች፦ OCR ቁጥሩ በግልጽ ካልታየ ሊያመልጠው ይችላል። Chrome/ጌሙ የplayback audio capture ካገደው ድምፅ አይነበብም። የድምፅ ምልክት ብቻ የcrash point አያረጋግጥም፤ የሚታየው multiplier ነው ዋናው መረጃ። ይህ ቀጣዩን RNG አያውቅም እና ውርርድ ውጤት ዋስትና አይሰጥም።", 12f, 0xFF9EB0C4.toInt()), margin(0, 12, 0, 8))
     }

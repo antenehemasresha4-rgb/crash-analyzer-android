@@ -38,6 +38,19 @@ object RangeStore {
         return "ቀጣይ ግምት: " + format(quantile(sorted, 0.10)) + "–" + format(quantile(sorted, 0.90))
     }
 
+    fun panelRange(context: Context): String {
+        val latest = values(context).takeLast(200)
+        if (latest.size < MINIMUM) return "ውሂብ እየተሰበሰበ ነው"
+        val sorted = latest.sorted()
+        return format(quantile(sorted, 0.10)) + "  –  " + format(quantile(sorted, 0.90))
+    }
+
+    fun panelSubtext(context: Context): String {
+        val count = values(context).size
+        return if (count < MINIMUM) "የተመዘገቡ ዙሮች: $count / $MINIMUM  •  ቢያንስ 30 ያስፈልጋሉ"
+        else "የተመዘገቡ ዙሮች: $count  •  የቀደሙ ውጤቶች ስታቲስቲክስ"
+    }
+
     fun validationLine(context: Context): String {
         val all = values(context)
         if (all.size < 50) return "የholdout ሙከራ: 50 ዙር ያስፈልጋል (" + all.size + "/50)"

@@ -1,23 +1,29 @@
-# JX Companion: historical range and Android floating strip
+# JX Live Reader — on-device screen OCR and audio monitor
 
-This branch contains the local-only Android overlay app and the Cloudflare Workers web companion.
+## Live mode
+This Android app can ask the user for:
+- Android MediaProjection permission to capture the currently shared screen.
+- RECORD_AUDIO runtime permission, required by Android playback-audio capture.
+- Display over other apps permission for the draggable one-line overlay.
 
-## Honest model description
-JetX crash outcomes are designed to be unpredictable. Past outcomes do not expose the next random result. This project does not claim to predict the next crash point or beat human judgement. The app displays a next-round estimated interval using the 10th–90th percentile of the latest 200 user-recorded outcomes. It is phrased as a possible range for the next flight, not a guaranteed prediction. The chronological 70/30 holdout is a retrospective calibration check, not proof of future accuracy or a betting edge.
+After Android's capture confirmation, open Chrome and display KonjoBet JetX. The app processes captured frames locally with bundled Google ML Kit Latin OCR and looks for visible multiplier strings. It automatically stores a detected round value when the visible multiplier disappears or resets. It does not ask the user to type results.
 
-## Android floating strip
-The Android app displays a single-line next-flight estimated range over Chrome or another app using Android's Display over other apps permission and a foreground service. It stores rounds locally. Enter comma-separated values or import a JSON backup from the web companion. It does not read the game screen, use OCR, inspect hidden RNG, or place bets.
+The single-line overlay shows the visible multiplier, the empirical range calculated from the last 200 automatically observed rounds, and the audio-capture status. At least 30 completed rounds are required before the range appears.
 
-1. Build the debug APK from the GitHub Actions workflow named Android APK.
-2. Install the APK on Android.
-3. Import a web companion JSON backup or enter at least 30 observed multipliers.
-4. Grant Display over other apps permission and start the floating strip.
-5. Open the game. The strip remains visible until stopped.
+## Audio limitations
+The audio monitor uses Android AudioPlaybackCaptureConfiguration for GAME, MEDIA and UNKNOWN usages. Android only exposes another app's playback when its player usage and capture policy allow it; Chrome or the game may block capture or the stream may be silent. In that case screen OCR continues and the overlay reports audio as unavailable or silent. Audio transients are supporting cues only; they are not an independent crash detector.
 
-Minimum Android API: 23. Tested build target: API 35, target behavior API 32.
+## Honest model limits
+A range derived from past outcomes is not a verified forecast of the next result. JetX's hidden random generator is not accessible through this app. The tool does not place bets, alter the game, bypass licensing or location restrictions, or claim a betting advantage.
 
-## Cloudflare web companion
-The Worker serves the mobile web app and local offline history. Its mini strip floats only inside its own browser page. Cross-app floating is provided by the native Android app, not by a browser page. The web app keeps the existing jxcompanion-v3 localStorage key so data on the same origin is preserved. Export a JSON backup before clearing browser storage.
+## Privacy
+Screen frames and sampled playback audio are processed on-device and are not uploaded to a server. The session runs only after the user approves Android's capture prompt and can be stopped from the floating strip's close control or the app.
 
 ## Build
-The workflow installs JDK 17 and Gradle 8.9, then runs gradle -p android assembleDebug. No API key, paid service, remote database, or third-party runtime library is required.
+GitHub Actions workflow: `.github/workflows/android.yml`
+- JDK 17
+- Gradle 8.9
+- Android compile SDK 35, min SDK 23, target SDK 32
+- Bundled ML Kit Text Recognition `com.google.mlkit:text-recognition:16.0.1`
+
+The bundled Latin OCR model works offline after installation. Android OS playback-audio capture is available from Android 10 (API 29) and depends on source-app capture policy.

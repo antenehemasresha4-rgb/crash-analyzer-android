@@ -64,6 +64,7 @@ class LiveAnalyzerService : Service() {
     private var windowManager: WindowManager? = null
     private var overlay: LinearLayout? = null
     private var overlayLabel: TextView? = null
+    private var panelDetail: TextView? = null
     private var overlayParams: WindowManager.LayoutParams? = null
     private var screenWidth = 0
     private var screenHeight = 0
@@ -85,7 +86,8 @@ class LiveAnalyzerService : Service() {
 
     private val overlayUpdater = object : Runnable {
         override fun run() {
-            overlayLabel?.text = LiveState.line(this@LiveAnalyzerService)
+            overlayLabel?.text = RangeStore.panelRange(this@LiveAnalyzerService)
+            panelDetail?.text = RangeStore.panelSubtext(this@LiveAnalyzerService) + "  •  " + if (LiveState.isRunning(this@LiveAnalyzerService)) "LIVE OCR" else "PAUSED"
             if (audioRunning && !audioHadSignal &&
                 SystemClock.elapsedRealtime() - audioStartedAt > 8000L) {
                 LiveState.setAudio(this@LiveAnalyzerService, "audio silent / Chrome may block capture")
@@ -183,7 +185,7 @@ class LiveAnalyzerService : Service() {
     private fun inspectLatestImage(source: ImageReader) {
         val image = try { source.acquireLatestImage() } catch (_: Exception) { null } ?: return
         val now = SystemClock.elapsedRealtime()
-        if (isOcrBusy || now - lastOcrAt < 600L) {
+        if (isOcrBusy || now - lastOcrAt < 350L) {
             image.close()
             return
         }
@@ -414,34 +416,65 @@ class LiveAnalyzerService : Service() {
 
     private fun createOverlay() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        val density = resources.displayMetrics.density
+        val panelWidth = (resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(260))
         val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(0xF20A1422.toInt())
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), 0xFFFFD735.toInt())
+            }
+            elevation = dp(8).toFloat()
+        }
+
+        val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(11), dp(8), dp(7), dp(8))
-            background = GradientDrawable().apply {
-                setColor(0xEF071522.toInt())
-                cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), 0xFF61E0C0.toInt())
-            }
         }
-        overlayLabel = TextView(this).apply {
-            text = "JX LIVE starting..."
-            textSize = 11.5f
-            setTextColor(0xFFFFD178.toInt())
-            maxWidth = dp(300)
-            isSingleLine = true
-            ellipsize = android.text.TextUtils.TruncateAt.END
+        val heading = TextView(this).apply {
+            text = "ቀጣይ ዙር • የተገመተ ክልል"
+            textSize = 14f
+            setTextColor(0xFFFFD735.toInt())
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
-        root.addView(overlayLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(heading, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val close = TextView(this).apply {
             text = "×"
-            textSize = 22f
+            textSize = 23f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(dp(8), 0, dp(5), 0)
+            setPadding(dp(12), 0, dp(2), 0)
             setOnClickListener { stopSelf() }
         }
-        root.addView(close)
+        header.addView(close)
+        root.addView(header)
+
+        overlayLabel = TextView(this).apply {
+            text = RangeStore.panelRange(this@LiveAnalyzerService)
+            textSize = 27f
+            setTextColor(Color.WHITE)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, dp(3))
+            isSingleLine = true
+        }
+        root.addView(overlayLabel, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        val detail = TextView(this).apply {
+            text = RangeStore.panelSubtext(this@LiveAnalyzerService)
+            textSize = 11.5f
+            setTextColor(0xFFB9C6D5.toInt())
+            gravity = Gravity.CENTER
+            isSingleLine = true
+        }
+        panelDetail = detail
+        root.addView(detail)
+
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
@@ -449,15 +482,15 @@ class LiveAnalyzerService : Service() {
             WindowManager.LayoutParams.TYPE_PHONE
         }
         overlayParams = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            panelWidth,
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            x = dp(8)
-            y = dp(150)
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = dp(510)
         }
 
         var downX = 0f

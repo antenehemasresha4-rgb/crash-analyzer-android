@@ -84,7 +84,6 @@ class LiveAnalyzerService : Service() {
     private var audioStartedAt = 0L
     private var noiseFloorDb = -65.0
     private var audioSamplesSeen = 0
-    private val multiplierPattern = Regex("""(?i)(\d{1,5}(?:[.,]\d{1,3})?)\s*[x×]""")
 
     private val overlayUpdater = object : Runnable {
         override fun run() {
@@ -237,10 +236,12 @@ class LiveAnalyzerService : Service() {
         val right: Int
         val bottom: Int
         if (image.height >= image.width) {
-            left = (image.width * 0.10f).toInt()
-            top = (image.height * 0.24f).toInt()
-            right = (image.width * 0.90f).toInt()
-            bottom = (image.height * 0.52f).toInt()
+            left = (image.width * 0.18f).toInt()
+            top = (image.height * 0.28f).toInt()
+            right = (image.width * 0.82f).toInt()
+            bottom = (image.height * 0.45f).toInt()
+            // Keep the OCR crop around the central flight multiplier; history chips sit above it.
+            // Portrait left edge is tightened below to avoid side controls.
         } else {
             left = (image.width * 0.20f).toInt()
             top = (image.height * 0.12f).toInt()
@@ -267,17 +268,14 @@ class LiveAnalyzerService : Service() {
                 val normalizedLine = line.text.lowercase(Locale.US)
                 if (normalizedLine.contains("live") || normalizedLine.contains("next") || normalizedLine.contains("jx") || normalizedLine.contains("range")) continue
                 val box: Rect = line.boundingBox ?: continue
-                val minimumHeight = (height * 0.018).toInt().coerceAtLeast(15)
-                if (box.height() < minimumHeight) continue
-                val match = multiplierPattern.find(line.text) ?: continue
-                val value = match.groupValues[1].replace(',', '.').toDoubleOrNull() ?: continue
-                if (!value.isFinite() || value < 1.0 || value > 100000.0) continue
                 val centerX = (box.left + box.right) / 2.0 / width
                 val centerY = (box.top + box.bottom) / 2.0 / height
-                if (centerX < 0.12 || centerX > 0.88 || centerY < 0.08 || centerY > 0.88) continue
-                val centerDistance = abs(centerX - 0.5) + abs(centerY - 0.38) * 0.80
-                val score = box.height().toDouble() * (1.4 - centerDistance).coerceAtLeast(0.25)
-                if (best == null || score > best!!.score) best = MultiplierCandidate(value, score)
+                val parsed = JetXMultiplierParser.parseLine(
+                    line.text, centerX, centerY, box.height(), width.toInt(), height.toInt()
+                ) ?: continue
+                if (best == null || parsed.score > best!!.score) {
+                    best = MultiplierCandidate(parsed.value, parsed.score)
+                }
             }
         }
         return best
@@ -299,11 +297,8 @@ class LiveAnalyzerService : Service() {
         if (candidate != null) {
             updateFlight(candidate.value, now)
         } else if (currentFlightMax != null) {
-            val audioRecentlySpiked = now - lastAudioCueAt in 0..2300L
-            val silenceWindow = if (audioRecentlySpiked) 1750L else 2850L
-            if (now - lastMultiplierAt >= silenceWindow && multiplierSamples >= 2) {
-                val source = if (audioRecentlySpiked) "screen reset + audio cue" else "screen reset"
-                finishFlight(currentFlightMax!!, source)
+            if (now - lastMultiplierAt >= 2850L && multiplierSamples >= 2) {
+                finishFlight(currentFlightMax!!, "screen reset")
             }
         }
     }
@@ -318,8 +313,7 @@ class LiveAnalyzerService : Service() {
             lastMultiplierAt = now
             multiplierSamples = 1
         } else if (value <= 1.08 && previous >= 1.18 && now - flightStartedAt > 1400L) {
-            val resetReason = if (now - lastAudioCueAt in 0..2000L) "screen reset + audio cue" else "screen reset"
-            finishFlight(previous, resetReason)
+            finishFlight(previous, "screen reset")
             currentFlightMax = value
             flightStartedAt = now
             flightStartValue = value
@@ -337,9 +331,8 @@ class LiveAnalyzerService : Service() {
     }
 
     private fun finishFlight(value: Double, reason: String) {
-        val hasAudioConfirmation = reason.contains("audio cue") && SystemClock.elapsedRealtime() - lastAudioCueAt < 4000L
-        val hasScreenProgress = flightAdvanced || reason.contains("crash label")
-        if (value >= 1.0 && value <= 100000.0 && multiplierSamples >= 2 && (hasScreenProgress || hasAudioConfirmation)) {
+        val hasScreenEvidence = flightAdvanced || reason.contains("crash label")
+        if (value >= 1.0 && value <= 100000.0 && multiplierSamples >= 2 && hasScreenEvidence) {
             RangeStore.append(this, listOf(value))
             LiveState.setStatus(this, "Last visible multiplier saved: " + String.format(Locale.US, "%.2f×", value) + " (" + reason + ").")
         }
@@ -458,7 +451,7 @@ class LiveAnalyzerService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = TextView(this).apply {
-            text = "ቀጣይ ዙር • የተገመተ ክልል"
+            text = "የቀደሙ ዙሮች • ስታቲስቲክስ"
             textSize = 14f
             setTextColor(0xFFFFD735.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)

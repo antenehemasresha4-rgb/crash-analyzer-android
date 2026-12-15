@@ -80,6 +80,7 @@ class LiveAnalyzerService : Service() {
     private var audioHadSignal = false
     private var audioStartedAt = 0L
     private var noiseFloorDb = -65.0
+    private var audioSamplesSeen = 0
     private val multiplierPattern = Regex("""(?i)(\d{1,5}(?:[.,]\d{1,3})?)\s*[x×]""")
 
     private val overlayUpdater = object : Runnable {
@@ -387,10 +388,17 @@ class LiveAnalyzerService : Service() {
             }
             val rms = sqrt(squareSum / read)
             val db = if (rms <= 0.0) -90.0 else 20.0 * (ln(rms / 32768.0) / ln(10.0))
-            if (db < noiseFloorDb + 5.0) noiseFloorDb = noiseFloorDb * 0.96 + db * 0.04
+            audioSamplesSeen += 1
+            if (audioSamplesSeen <= 12) {
+                noiseFloorDb = if (audioSamplesSeen == 1) db else noiseFloorDb * 0.82 + db * 0.18
+                continue
+            }
+
+            val isTransient = db > noiseFloorDb + 11.0 && db > -44.0
+            if (!isTransient) noiseFloorDb = noiseFloorDb * 0.98 + db * 0.02
 
             val now = SystemClock.elapsedRealtime()
-            if (db > noiseFloorDb + 12.0 && db > -44.0 && now - lastAudioCueAt > 1750L) {
+            if (isTransient && now - lastAudioCueAt > 1750L) {
                 lastAudioCueAt = now
                 audioHadSignal = true
                 mainHandler.post {
@@ -514,7 +522,9 @@ class LiveAnalyzerService : Service() {
     }
 
     override fun onDestroy() {
+        val wasRunning = LiveState.isRunning(this)
         LiveState.setRunning(this, false)
+        if (wasRunning) LiveState.setStatus(this, "Live analysis stopped.")
         mainHandler.removeCallbacks(overlayUpdater)
         audioRunning = false
         try { audioRecord?.stop() } catch (_: Exception) {}

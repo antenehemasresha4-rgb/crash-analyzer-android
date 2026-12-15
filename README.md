@@ -36,3 +36,7 @@ The bundled Latin OCR model works offline after installation. Android OS playbac
 - Removes audio transients as evidence for completing/saving a round. Audio is diagnostic only; a round is saved only from screen-visible progress/reset or an explicit crash label.
 - Adds unit tests for multiplier parsing and OCR-region filtering. CI runs unit tests before assembling the debug APK.
 - The displayed interval remains a historical 10th–90th percentile summary, not a validated next-round prediction. JetX's hidden RNG is not observable from screen OCR.
+
+
+## Install compatibility
+v1.3.0 uses a new application ID (`com.antenehe.jetxcompanion.v130`) so it can be installed alongside older debug builds signed by different temporary CI debug keys. This avoids requiring removal of the older app and preserves its locally stored history. The v1.3.0 installation starts with a fresh local history.

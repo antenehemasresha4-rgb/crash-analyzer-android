@@ -66,7 +66,7 @@ class MainActivity : Activity() {
         }
         root.addView(input, margin(0, 0, 0, 8))
         root.addView(button("ውጤቶችን መዝግብ", true) {
-            val nums = input.text.toString().split(Regex("[,;\\\\s]+"))
+            val nums = input.text.toString().split(Regex("[,;\\s]+"))
                 .filter { it.isNotBlank() }.mapNotNull { it.toDoubleOrNull() }
             if (nums.isEmpty() || nums.any { !it.isFinite() || it < 1.0 || it > 1000000.0 }) {
                 Toast.makeText(this, "ከ1× በላይ የሆነ multiplier ያስገቡ።", Toast.LENGTH_LONG).show()

@@ -1,27 +1,32 @@
 package com.antenehe.jetxcompanion
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import org.json.JSONArray
-import org.json.JSONObject
+import android.content.pm.PackageManager
+import android.graphics.Color
 
 class MainActivity : Activity() {
-    private lateinit var input: EditText
-    private lateinit var summary: TextView
-    private lateinit var countText: TextView
-    private lateinit var validation: TextView
+    private lateinit var status: TextView
+    private lateinit var rounds: TextView
+    private var pendingOverlayPermission = false
+
+    companion object {
+        private const val REQUEST_OVERLAY = 401
+        private const val REQUEST_AUDIO = 402
+        private const val REQUEST_CAPTURE = 403
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +36,14 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (::summary.isInitialized) refresh()
+        if (::status.isInitialized) {
+            refresh()
+            if (pendingOverlayPermission) {
+                pendingOverlayPermission = false
+                if (Settings.canDrawOverlays(this)) requestAudioAndCapture()
+                else status.text = "Overlay permission አልተፈቀደም።"
+            }
+        }
     }
 
     private fun buildScreen() {
@@ -43,118 +55,117 @@ class MainActivity : Activity() {
         }
         scroll.addView(root)
         setContentView(scroll)
-        root.addView(text("JX / RANGE COMPANION", 13f, 0xFF61E0C0.toInt(), true), margin(0, 0, 0, 8))
-        root.addView(text("የJetX ቀጣይ በረራ ግምት", 24f, Color.WHITE, true), margin(0, 0, 0, 4))
-        root.addView(text("ከቅርብ ውጤቶች የሚሰላ የቀጣይ በረራ የቁጥር ክልል።", 14f, 0xFFB4C4D7.toInt()), margin(0, 0, 0, 14))
 
-        val notice = text("ግምታዊ ክልል፦ ከመጨረሻዎቹ 200 ዙሮች 10ኛ–90ኛ percentile ተቆጥሮ ለቀጣዩ በረራ ይታያል። ቀጣዩ ውጤት በዚህ ክልል ሊወድቅ ይችላል፤ ግን RNG አይነበብም እና ግምቱ ዋስትና የለውም።", 13f, 0xFFFFDFA6.toInt())
-        notice.setPadding(dp(12), dp(12), dp(12), dp(12))
-        notice.setBackgroundColor(0xFF2B271D.toInt())
-        root.addView(notice, margin(0, 0, 0, 14))
+        root.addView(text("JX / LIVE SCREEN ANALYZER", 13f, 0xFF61E0C0.toInt(), true), margin(0, 0, 0, 8))
+        root.addView(text("KonjoBet JetX – Live Reader", 24f, Color.WHITE, true), margin(0, 0, 0, 6))
+        root.addView(text("Chrome ላይ የሚታየውን multiplier በScreen Capture + OCR በቀጥታ ያነባል። የጨዋታውን ድምፅ በAndroid playback-audio capture ለማዳመጥ ይሞክራል።", 14f, 0xFFB4C4D7.toInt()), margin(0, 0, 0, 14))
 
-        input = EditText(this).apply {
-            hint = "1.25, 1.08, 2.40"
-            setHintTextColor(0xFF8193A8.toInt())
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            setSingleLine(false)
-            minLines = 1
-            maxLines = 2
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            setBackgroundColor(0xFF11243A.toInt())
-        }
-        root.addView(input, margin(0, 0, 0, 8))
-        root.addView(button("ውጤቶችን መዝግብ", true) {
-            val nums = input.text.toString().split(Regex("[,;\\s]+"))
-                .filter { it.isNotBlank() }.mapNotNull { it.toDoubleOrNull() }
-            if (nums.isEmpty() || nums.any { !it.isFinite() || it < 1.0 || it > 1000000.0 }) {
-                Toast.makeText(this, "ከ1× በላይ የሆነ multiplier ያስገቡ።", Toast.LENGTH_LONG).show()
+        val privacy = text("ፈቃዶች፦ Android የScreen capture ማረጋገጫ፣ RECORD_AUDIO (playback audio capture) እና Display over other apps ይጠይቃል። ስክሪኑና ድምፁ በስልኩ ላይ ብቻ ይተነተናሉ፤ ወደ server አይላኩም።", 13f, 0xFFFFDFA6.toInt())
+        privacy.setPadding(dp(12), dp(12), dp(12), dp(12))
+        privacy.setBackgroundColor(0xFF2B271D.toInt())
+        root.addView(privacy, margin(0, 0, 0, 14))
+
+        status = text("Live analysis ገና አልተጀመረም።", 14f, 0xFF61E0C0.toInt(), true)
+        status.setPadding(dp(12), dp(12), dp(12), dp(12))
+        status.setBackgroundColor(0xFF11243A.toInt())
+        root.addView(status, margin(0, 0, 0, 8))
+
+        rounds = text("", 13f, 0xFFB4C4D7.toInt())
+        root.addView(rounds, margin(0, 0, 0, 16))
+
+        root.addView(button("1. Allow floating overlay", false) {
+            if (!Settings.canDrawOverlays(this)) {
+                pendingOverlayPermission = true
+                startActivityForResult(
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)),
+                    REQUEST_OVERLAY
+                )
             } else {
-                RangeStore.append(this, nums)
-                input.text.clear()
-                refresh()
-                Toast.makeText(this, nums.size.toString() + " ውጤት ተመዝግቧል።", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Overlay permission ቀድሞ ተፈቅዷል።", Toast.LENGTH_SHORT).show()
             }
         }, margin(0, 0, 0, 8))
-        root.addView(button("JSON backup ከweb app አስገባ", false) { pickBackup() }, margin(0, 0, 0, 8))
-        root.addView(button("የመጨረሻውን ውጤት መልስ", false) {
-            RangeStore.undo(this)
+
+        root.addView(button("2. START LIVE SCREEN + AUDIO", true) {
+            startLiveFlow()
+        }, margin(0, 0, 0, 8))
+
+        root.addView(button("STOP LIVE ANALYSIS", false) {
+            stopService(Intent(this, LiveAnalyzerService::class.java))
+            stopService(Intent(this, FloatingOverlayService::class.java))
+            LiveState.setRunning(this, false)
             refresh()
         }, margin(0, 0, 0, 14))
 
-        summary = text("30 ዙር ያስፈልጋል (0/30)", 20f, 0xFFFFD178.toInt(), true)
-        summary.setPadding(dp(12), dp(14), dp(12), dp(14))
-        summary.setBackgroundColor(0xFF11243A.toInt())
-        root.addView(summary, margin(0, 0, 0, 8))
-        countText = text("", 13f, 0xFFB4C4D7.toInt())
-        root.addView(countText, margin(0, 0, 0, 6))
-        validation = text("", 13f, 0xFFB4C4D7.toInt())
-        root.addView(validation, margin(0, 0, 0, 16))
+        root.addView(text("እንዴት ይሰራል፦ START ከተጫነ በኋላ Android የScreen capture ፈቃድ ይጠይቃል። በsystem dialog ውስጥ Chrome ወይም Entire screen ይምረጡ፣ Start now ይጫኑ፣ ከዚያ Chrome ውስጥ KonjoBet JetX ይክፈቱ። Floating strip የአሁኑን ንባብ፣ የቀጣይ በረራ የቁጥር ክልል እና audio capture ሁኔታ ያሳያል።", 13f, 0xFF9EB0C4.toInt()), margin(0, 0, 0, 8))
 
-        root.addView(button("1. Display over other apps ፈቃድ ስጥ", false) {
-            if (!Settings.canDrawOverlays(this)) {
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
-            } else Toast.makeText(this, "Overlay permission ተፈቅዷል።", Toast.LENGTH_SHORT).show()
-        }, margin(0, 0, 0, 8))
-        root.addView(button("2. Start floating one-line strip", true) {
-            if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "መጀመሪያ Display over other apps ፈቃድ ይስጡ።", Toast.LENGTH_LONG).show()
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
+        root.addView(text("ገደቦች፦ OCR ቁጥሩ በግልጽ ካልታየ ሊያመልጠው ይችላል። Chrome/ጌሙ የplayback audio capture ካገደው ድምፅ አይነበብም። የድምፅ ምልክት ብቻ የcrash point አያረጋግጥም፤ የሚታየው multiplier ነው ዋናው መረጃ። ይህ ቀጣዩን RNG አያውቅም እና ውርርድ ውጤት ዋስትና አይሰጥም።", 12f, 0xFF9EB0C4.toInt()), margin(0, 12, 0, 8))
+    }
+
+    private fun startLiveFlow() {
+        if (!Settings.canDrawOverlays(this)) {
+            pendingOverlayPermission = true
+            startActivityForResult(
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)),
+                REQUEST_OVERLAY
+            )
+            return
+        }
+        requestAudioAndCapture()
+    }
+
+    private fun requestAudioAndCapture() {
+        if (Build.VERSION.SDK_INT >= 23 &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_AUDIO)
+            return
+        }
+        requestScreenCapture()
+    }
+
+    private fun requestScreenCapture() {
+        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_CAPTURE)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_AUDIO) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                requestScreenCapture()
             } else {
-                val service = Intent(this, FloatingOverlayService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service) else startService(service)
+                status.text = "Audio permission አልተፈቀደም። Screen OCR ብቻ ለመስራት RECORD_AUDIO ፈቃድ ያስፈልጋል በዚህ build።"
             }
-        }, margin(0, 0, 0, 8))
-        root.addView(button("Stop floating strip", false) {
-            stopService(Intent(this, FloatingOverlayService::class.java))
-        }, margin(0, 0, 0, 14))
-        root.addView(text("Android floating strip በChrome እና በሌሎች apps ላይ ይታያል። የጌሙን screen በራሱ አያነብም፤ ውጤቶችን በእጅ ያስገቡ ወይም JSON backup ያስገቡ። ቢያንስ 30 ዙር ያስፈልጋል።", 12f, 0xFF9EB0C4.toInt()), margin(0, 0, 0, 8))
+        }
+    }
+
+    @Deprecated("Uses Android's compatibility Activity result callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CAPTURE) {
+            if (resultCode == RESULT_OK && data != null) {
+                val service = Intent(this, LiveAnalyzerService::class.java).apply {
+                    putExtra(LiveAnalyzerService.EXTRA_RESULT_CODE, resultCode)
+                    putExtra(LiveAnalyzerService.EXTRA_RESULT_DATA, data)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service)
+                else startService(service)
+                LiveState.setRunning(this, true)
+                status.text = "Live permission ተሰጥቷል። Screen + audio analysis እየጀመረ ነው..."
+            } else {
+                status.text = "Screen capture ፈቃድ ተሰርዟል።"
+            }
+        } else if (requestCode == REQUEST_OVERLAY && !Settings.canDrawOverlays(this)) {
+            pendingOverlayPermission = false
+            status.text = "Display over other apps permission ያስፈልጋል።"
+        }
     }
 
     private fun refresh() {
-        summary.text = RangeStore.line(this)
-        countText.text = "የተመዘገቡ ዙሮች: " + RangeStore.count(this) + " · የrange ስሌት: የቅርብ 200"
-        validation.text = RangeStore.validationLine(this)
-    }
-
-    private fun pickBackup() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/json"
-        }
-        @Suppress("DEPRECATION")
-        startActivityForResult(intent, 701)
-    }
-
-    @Deprecated("Uses document picker for older Android compatibility")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != 701 || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
-        try {
-            val source = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return
-            val array = try {
-                JSONObject(source).optJSONArray("rounds") ?: JSONArray()
-            } catch (_: Exception) {
-                JSONArray(source)
-            }
-            val values = ArrayList<Double>()
-            for (i in 0 until array.length()) {
-                val item = array.optJSONObject(i) ?: continue
-                val value = if (item.has("v")) item.optDouble("v", Double.NaN) else item.optDouble("value", Double.NaN)
-                if (value.isFinite() && value >= 1.0 && value <= 1000000.0) values.add(value)
-            }
-            if (values.isEmpty()) {
-                Toast.makeText(this, "በbackup ውስጥ ትክክለኛ rounds አልተገኙም።", Toast.LENGTH_LONG).show()
-            } else {
-                RangeStore.append(this, values)
-                refresh()
-                Toast.makeText(this, values.size.toString() + " rounds ተጨምረዋል።", Toast.LENGTH_LONG).show()
-            }
-        } catch (_: Exception) {
-            Toast.makeText(this, "Backup ፋይሉን ማንበብ አልተቻለም።", Toast.LENGTH_LONG).show()
-        }
+        if (!::status.isInitialized) return
+        val liveStatus = LiveState.status(this)
+        if (liveStatus.isNotBlank()) status.text = liveStatus
+        rounds.text = "የተማሩ/የተመዘገቡ rounds: " + RangeStore.count(this) +
+            " · " + RangeStore.line(this)
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView =

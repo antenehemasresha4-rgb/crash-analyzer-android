@@ -6,7 +6,7 @@ android {
     namespace = "com.antenehe.jetxcompanion"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.antenehe.jetxcompanion"
+        applicationId = "com.antenehe.jetxcompanion.v130"
         minSdk = 23
         targetSdk = 32
         versionCode = 4

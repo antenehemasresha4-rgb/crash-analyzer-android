@@ -4,7 +4,7 @@ object JetXMultiplierParser {
     data class Candidate(val value: Double, val score: Double)
 
     private val multiplierPattern =
-        Regex("""(?i)(\\d{1,5}(?:[.,]\\d{1,3})?)\\s*[x×]""")
+        Regex("""(?i)(\d{1,5}(?:[.,]\d{1,3})?)\s*[x×]""")
 
     fun parseLine(
         text: String,

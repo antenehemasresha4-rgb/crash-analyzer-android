@@ -9,8 +9,8 @@ android {
         applicationId = "com.antenehe.jetxcompanion"
         minSdk = 23
         targetSdk = 32
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -9,8 +9,8 @@ android {
         applicationId = "com.antenehe.jetxcompanion"
         minSdk = 23
         targetSdk = 32
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -23,4 +23,5 @@ android {
 dependencies {
     // Bundled Latin OCR model: multiplier digits are processed offline on-device.
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    testImplementation("junit:junit:4.13.2")
 }

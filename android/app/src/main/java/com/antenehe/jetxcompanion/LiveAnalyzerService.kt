@@ -68,6 +68,8 @@ class LiveAnalyzerService : Service() {
     private var overlayParams: WindowManager.LayoutParams? = null
     private var screenWidth = 0
     private var screenHeight = 0
+    private var ocrFrameWidth = 0
+    private var ocrFrameHeight = 0
     private var isOcrBusy = false
     private var lastOcrAt = 0L
     private var currentFlightMax: Double? = null
@@ -185,7 +187,7 @@ class LiveAnalyzerService : Service() {
     private fun inspectLatestImage(source: ImageReader) {
         val image = try { source.acquireLatestImage() } catch (_: Exception) { null } ?: return
         val now = SystemClock.elapsedRealtime()
-        if (isOcrBusy || now - lastOcrAt < 350L) {
+        if (isOcrBusy || now - lastOcrAt < 250L) {
             image.close()
             return
         }
@@ -227,17 +229,39 @@ class LiveAnalyzerService : Service() {
         val buffer = plane.buffer
         buffer.rewind()
         full.copyPixelsFromBuffer(buffer)
-        val cropped = Bitmap.createBitmap(full, 0, 0, image.width, image.height)
+
+        // Portrait JetX: inspect the central flight display, not the recent-round chips,
+        // betting controls, or our own floating panel. Landscape falls back to a central ROI.
+        val left: Int
+        val top: Int
+        val right: Int
+        val bottom: Int
+        if (image.height >= image.width) {
+            left = (image.width * 0.10f).toInt()
+            top = (image.height * 0.24f).toInt()
+            right = (image.width * 0.90f).toInt()
+            bottom = (image.height * 0.52f).toInt()
+        } else {
+            left = (image.width * 0.20f).toInt()
+            top = (image.height * 0.12f).toInt()
+            right = (image.width * 0.80f).toInt()
+            bottom = (image.height * 0.88f).toInt()
+        }
+        val safeRight = right.coerceAtMost(image.width).coerceAtLeast(left + 1)
+        val safeBottom = bottom.coerceAtMost(image.height).coerceAtLeast(top + 1)
+        val roi = Bitmap.createBitmap(full, left, top, safeRight - left, safeBottom - top)
         full.recycle()
-        return cropped
+        ocrFrameWidth = roi.width
+        ocrFrameHeight = roi.height
+        return roi
     }
 
     private data class MultiplierCandidate(val value: Double, val score: Double)
 
     private fun chooseMultiplier(result: Text): MultiplierCandidate? {
         var best: MultiplierCandidate? = null
-        val width = screenWidth.toDouble().coerceAtLeast(1.0)
-        val height = screenHeight.toDouble().coerceAtLeast(1.0)
+        val width = ocrFrameWidth.toDouble().coerceAtLeast(1.0)
+        val height = ocrFrameHeight.toDouble().coerceAtLeast(1.0)
         for (block in result.textBlocks) {
             for (line in block.lines) {
                 val normalizedLine = line.text.lowercase(Locale.US)
@@ -250,8 +274,8 @@ class LiveAnalyzerService : Service() {
                 if (!value.isFinite() || value < 1.0 || value > 100000.0) continue
                 val centerX = (box.left + box.right) / 2.0 / width
                 val centerY = (box.top + box.bottom) / 2.0 / height
-                if (centerY < 0.16 || centerY > 0.88) continue
-                val centerDistance = abs(centerX - 0.5) + abs(centerY - 0.52) * 0.55
+                if (centerX < 0.12 || centerX > 0.88 || centerY < 0.08 || centerY > 0.88) continue
+                val centerDistance = abs(centerX - 0.5) + abs(centerY - 0.38) * 0.80
                 val score = box.height().toDouble() * (1.4 - centerDistance).coerceAtLeast(0.25)
                 if (best == null || score > best!!.score) best = MultiplierCandidate(value, score)
             }

@@ -35,7 +35,7 @@ object RangeStore {
         val latest = values(context).takeLast(200)
         if (latest.size < MINIMUM) return "30 ዙር ያስፈልጋል (" + latest.size + "/30)"
         val sorted = latest.sorted()
-        return "የታሪክ ክልል: " + format(quantile(sorted, 0.10)) + " – " + format(quantile(sorted, 0.90))
+        return "ቀጣይ ግምት: " + format(quantile(sorted, 0.10)) + "–" + format(quantile(sorted, 0.90))
     }
 
     fun validationLine(context: Context): String {

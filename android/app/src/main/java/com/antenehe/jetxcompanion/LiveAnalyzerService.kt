@@ -440,7 +440,6 @@ class LiveAnalyzerService : Service() {
 
     private fun createOverlay() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        val density = resources.displayMetrics.density
         val panelWidth = (resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(260))
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

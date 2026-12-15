@@ -3,10 +3,10 @@
 This branch contains the local-only Android overlay app and the Cloudflare Workers web companion.
 
 ## Honest model description
-JetX crash outcomes are designed to be unpredictable. Past outcomes do not expose the next random result. This project does not claim to predict the next crash point or beat human judgement. The range is the 10th–90th percentile of the latest 200 values the user recorded. The chronological 70/30 holdout is a retrospective calibration check, not proof of future accuracy.
+JetX crash outcomes are designed to be unpredictable. Past outcomes do not expose the next random result. This project does not claim to predict the next crash point or beat human judgement. The app displays a next-round estimated interval using the 10th–90th percentile of the latest 200 user-recorded outcomes. It is phrased as a possible range for the next flight, not a guaranteed prediction. The chronological 70/30 holdout is a retrospective calibration check, not proof of future accuracy or a betting edge.
 
 ## Android floating strip
-The Android app displays a single-line historical range over another app using Android's Display over other apps permission and a foreground service. It stores rounds locally. Enter comma-separated values or import a JSON backup from the web companion. It does not read the game screen, use OCR, inspect hidden RNG, or place bets.
+The Android app displays a single-line next-flight estimated range over Chrome or another app using Android's Display over other apps permission and a foreground service. It stores rounds locally. Enter comma-separated values or import a JSON backup from the web companion. It does not read the game screen, use OCR, inspect hidden RNG, or place bets.
 
 1. Build the debug APK from the GitHub Actions workflow named Android APK.
 2. Install the APK on Android.

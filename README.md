@@ -1,4 +1,4 @@
-# JX Live Reader — on-device screen OCR and audio monitor
+# JX Live Reader — v1.2.0
 
 ## Live mode
 This Android app can ask the user for:
@@ -8,7 +8,9 @@ This Android app can ask the user for:
 
 After Android's capture confirmation, open Chrome and display KonjoBet JetX. The app processes captured frames locally with bundled Google ML Kit Latin OCR and looks for visible multiplier strings. It automatically stores a detected round value when the visible multiplier disappears or resets. It does not ask the user to type results.
 
-The single-line overlay shows the visible multiplier, the empirical range calculated from the last 200 automatically observed rounds, and the audio-capture status. At least 30 completed rounds are required before the range appears.
+The wide floating panel shows the empirical 10th–90th percentile range calculated from the last 200 automatically observed rounds, plus the count of saved rounds. At least 30 completed rounds are required before the range appears. The panel is a historical statistical summary, not a forecast or betting signal.
+
+Version 1.2.0 narrows OCR to the central JetX flight area to reduce false matches from the recent-history chips and the floating panel. OCR checks frames at up to 4 times per second when processing is fast enough; actual latency depends on the phone and ML Kit processing time.
 
 ## Audio limitations
 The audio monitor uses Android AudioPlaybackCaptureConfiguration for GAME, MEDIA and UNKNOWN usages. Android only exposes another app's playback when its player usage and capture policy allow it; Chrome or the game may block capture or the stream may be silent. In that case screen OCR continues and the overlay reports audio as unavailable or silent. Audio transients are supporting cues only; they are not an independent crash detector.

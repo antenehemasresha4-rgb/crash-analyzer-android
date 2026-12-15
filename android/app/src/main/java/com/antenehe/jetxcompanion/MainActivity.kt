@@ -57,7 +57,7 @@ class MainActivity : Activity() {
             setHintTextColor(0xFF8193A8.toInt())
             setTextColor(Color.WHITE)
             textSize = 16f
-            singleLine = false
+            setSingleLine(false)
             minLines = 1
             maxLines = 2
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL

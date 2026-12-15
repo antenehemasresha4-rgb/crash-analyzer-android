@@ -235,6 +235,8 @@ class LiveAnalyzerService : Service() {
         val height = screenHeight.toDouble().coerceAtLeast(1.0)
         for (block in result.textBlocks) {
             for (line in block.lines) {
+                val normalizedLine = line.text.lowercase(Locale.US)
+                if (normalizedLine.contains("live") || normalizedLine.contains("next") || normalizedLine.contains("jx")) continue
                 val match = multiplierPattern.find(line.text) ?: continue
                 val value = match.groupValues[1].replace(',', '.').toDoubleOrNull() ?: continue
                 if (!value.isFinite() || value < 1.0 || value > 100000.0) continue

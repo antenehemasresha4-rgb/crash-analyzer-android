@@ -133,7 +133,8 @@ class MainActivity : Activity() {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 requestScreenCapture()
             } else {
-                status.text = "Audio permission አልተፈቀደም። Screen OCR ብቻ ለመስራት RECORD_AUDIO ፈቃድ ያስፈልጋል በዚህ build።"
+                Toast.makeText(this, "Audio ፈቃድ አልተሰጠም፤ screen OCR ብቻ ይቀጥላል።", Toast.LENGTH_LONG).show()
+                requestScreenCapture()
             }
         }
     }

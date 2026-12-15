@@ -44,10 +44,10 @@ class MainActivity : Activity() {
         scroll.addView(root)
         setContentView(scroll)
         root.addView(text("JX / RANGE COMPANION", 13f, 0xFF61E0C0.toInt(), true), margin(0, 0, 0, 8))
-        root.addView(text("የJetX ታሪካዊ ክልል", 24f, Color.WHITE, true), margin(0, 0, 0, 4))
-        root.addView(text("ከተመዘገቡ ዙሮች የሚሰላ አንድ መስመር ማሳያ።", 14f, 0xFFB4C4D7.toInt()), margin(0, 0, 0, 14))
+        root.addView(text("የJetX ቀጣይ በረራ ግምት", 24f, Color.WHITE, true), margin(0, 0, 0, 4))
+        root.addView(text("ከቅርብ ውጤቶች የሚሰላ የቀጣይ በረራ የቁጥር ክልል።", 14f, 0xFFB4C4D7.toInt()), margin(0, 0, 0, 14))
 
-        val notice = text("አስፈላጊ፦ ይህ የቀጣዩን crash point አይተነብይም። 10ኛ–90ኛ percentile ከመጨረሻዎቹ 200 የተመዘገቡ ውጤቶች የተገኘ የታሪክ ክልል ብቻ ነው። ቀደም ያሉ ውጤቶች ቀጣዩን RNG አይገልጡም።", 13f, 0xFFFFDFA6.toInt())
+        val notice = text("ግምታዊ ክልል፦ ከመጨረሻዎቹ 200 ዙሮች 10ኛ–90ኛ percentile ተቆጥሮ ለቀጣዩ በረራ ይታያል። ቀጣዩ ውጤት በዚህ ክልል ሊወድቅ ይችላል፤ ግን RNG አይነበብም እና ግምቱ ዋስትና የለውም።", 13f, 0xFFFFDFA6.toInt())
         notice.setPadding(dp(12), dp(12), dp(12), dp(12))
         notice.setBackgroundColor(0xFF2B271D.toInt())
         root.addView(notice, margin(0, 0, 0, 14))
@@ -109,7 +109,7 @@ class MainActivity : Activity() {
         root.addView(button("Stop floating strip", false) {
             stopService(Intent(this, FloatingOverlayService::class.java))
         }, margin(0, 0, 0, 14))
-        root.addView(text("የAndroid floating strip ከሌሎች apps በላይ ይታያል። መረጃው በስልክዎ ላይ ብቻ ይቀመጣል፤ app-ው የጌሙን screen አያነብም፣ OCR ወይም hidden RNG አይጠቀምም። ቢያንስ 30 ዙር መመዝገብ ይመከራል።", 12f, 0xFF9EB0C4.toInt()), margin(0, 0, 0, 8))
+        root.addView(text("Android floating strip በChrome እና በሌሎች apps ላይ ይታያል። የጌሙን screen በራሱ አያነብም፤ ውጤቶችን በእጅ ያስገቡ ወይም JSON backup ያስገቡ። ቢያንስ 30 ዙር ያስፈልጋል።", 12f, 0xFF9EB0C4.toInt()), margin(0, 0, 0, 8))
     }
 
     private fun refresh() {

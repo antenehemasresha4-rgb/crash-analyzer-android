@@ -73,6 +73,8 @@ class LiveAnalyzerService : Service() {
     private var flightStartedAt = 0L
     private var lastMultiplierAt = 0L
     private var multiplierSamples = 0
+    private var flightStartValue = 0.0
+    private var flightAdvanced = false
     @Volatile private var lastAudioCueAt = 0L
     @Volatile private var audioRunning = false
     private var audioHadSignal = false
@@ -180,7 +182,7 @@ class LiveAnalyzerService : Service() {
     private fun inspectLatestImage(source: ImageReader) {
         val image = try { source.acquireLatestImage() } catch (_: Exception) { null } ?: return
         val now = SystemClock.elapsedRealtime()
-        if (isOcrBusy || now - lastOcrAt < 850L) {
+        if (isOcrBusy || now - lastOcrAt < 600L) {
             image.close()
             return
         }
@@ -236,11 +238,13 @@ class LiveAnalyzerService : Service() {
         for (block in result.textBlocks) {
             for (line in block.lines) {
                 val normalizedLine = line.text.lowercase(Locale.US)
-                if (normalizedLine.contains("live") || normalizedLine.contains("next") || normalizedLine.contains("jx")) continue
+                if (normalizedLine.contains("live") || normalizedLine.contains("next") || normalizedLine.contains("jx") || normalizedLine.contains("range")) continue
+                val box: Rect = line.boundingBox ?: continue
+                val minimumHeight = (height * 0.018).toInt().coerceAtLeast(15)
+                if (box.height() < minimumHeight) continue
                 val match = multiplierPattern.find(line.text) ?: continue
                 val value = match.groupValues[1].replace(',', '.').toDoubleOrNull() ?: continue
                 if (!value.isFinite() || value < 1.0 || value > 100000.0) continue
-                val box: Rect = line.boundingBox ?: continue
                 val centerX = (box.left + box.right) / 2.0 / width
                 val centerY = (box.top + box.bottom) / 2.0 / height
                 if (centerY < 0.16 || centerY > 0.88) continue
@@ -282,15 +286,21 @@ class LiveAnalyzerService : Service() {
         if (previous == null) {
             currentFlightMax = value
             flightStartedAt = now
+            flightStartValue = value
+            flightAdvanced = false
             lastMultiplierAt = now
             multiplierSamples = 1
         } else if (value <= 1.08 && previous >= 1.18 && now - flightStartedAt > 1400L) {
-            finishFlight(previous, "multiplier reset")
+            val resetReason = if (now - lastAudioCueAt in 0..2000L) "screen reset + audio cue" else "screen reset"
+            finishFlight(previous, resetReason)
             currentFlightMax = value
             flightStartedAt = now
+            flightStartValue = value
+            flightAdvanced = false
             lastMultiplierAt = now
             multiplierSamples = 1
         } else {
+            if (value >= flightStartValue + 0.02) flightAdvanced = true
             currentFlightMax = maxOf(previous, value)
             lastMultiplierAt = now
             multiplierSamples += 1
@@ -300,12 +310,16 @@ class LiveAnalyzerService : Service() {
     }
 
     private fun finishFlight(value: Double, reason: String) {
-        if (value >= 1.0 && value <= 100000.0 && multiplierSamples >= 2) {
+        val hasAudioConfirmation = reason.contains("audio cue") && SystemClock.elapsedRealtime() - lastAudioCueAt < 4000L
+        val hasScreenProgress = flightAdvanced || reason.contains("crash label")
+        if (value >= 1.0 && value <= 100000.0 && multiplierSamples >= 2 && (hasScreenProgress || hasAudioConfirmation)) {
             RangeStore.append(this, listOf(value))
-            LiveState.setStatus(this, "Round observed: " + String.format(Locale.US, "%.2f×", value) + " (" + reason + ").")
+            LiveState.setStatus(this, "Last visible multiplier saved: " + String.format(Locale.US, "%.2f×", value) + " (" + reason + ").")
         }
         currentFlightMax = null
         flightStartedAt = 0L
+        flightStartValue = 0.0
+        flightAdvanced = false
         lastMultiplierAt = 0L
         multiplierSamples = 0
         LiveState.setCurrent(this, null)

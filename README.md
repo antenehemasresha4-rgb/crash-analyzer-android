@@ -1,4 +1,4 @@
-# JX Live Reader — v1.2.0
+# JX Live Reader — v1.3.0
 
 ## Live mode
 This Android app can ask the user for:
@@ -29,3 +29,10 @@ GitHub Actions workflow: `.github/workflows/android.yml`
 - Bundled ML Kit Text Recognition `com.google.mlkit:text-recognition:16.0.1`
 
 The bundled Latin OCR model works offline after installation. Android OS playback-audio capture is available from Android 10 (API 29) and depends on source-app capture policy.
+
+
+## v1.3.0 validation and accuracy changes
+- Narrows portrait OCR to the central JetX flight-number region so recent-history chips and betting controls are outside the OCR crop.
+- Removes audio transients as evidence for completing/saving a round. Audio is diagnostic only; a round is saved only from screen-visible progress/reset or an explicit crash label.
+- Adds unit tests for multiplier parsing and OCR-region filtering. CI runs unit tests before assembling the debug APK.
+- The displayed interval remains a historical 10th–90th percentile summary, not a validated next-round prediction. JetX's hidden RNG is not observable from screen OCR.

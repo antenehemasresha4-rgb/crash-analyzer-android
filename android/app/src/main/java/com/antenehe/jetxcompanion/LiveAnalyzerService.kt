@@ -80,7 +80,7 @@ class LiveAnalyzerService : Service() {
     private var flightAdvanced = false
     @Volatile private var lastAudioCueAt = 0L
     @Volatile private var audioRunning = false
-    private var audioHadSignal = false
+    @Volatile private var audioHadSignal = false
     private var audioStartedAt = 0L
     private var noiseFloorDb = -65.0
     private var audioSamplesSeen = 0
@@ -433,7 +433,7 @@ class LiveAnalyzerService : Service() {
 
     private fun createOverlay() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        val panelWidth = (resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(260))
+        val panelWidth = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(260)).coerceAtMost(dp(320))
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -451,7 +451,7 @@ class LiveAnalyzerService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = TextView(this).apply {
-            text = "ቀጣዩ በረራ • ግምታዊ ክልል"
+            text = "ቀጣዩ በረራ • የታሪክ ክልል"
             textSize = 14f
             setTextColor(0xFFFFD735.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -459,7 +459,7 @@ class LiveAnalyzerService : Service() {
         header.addView(heading, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val close = TextView(this).apply {
             text = "×"
-            textSize = 23f
+            textSize = 18f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(dp(12), 0, dp(2), 0)

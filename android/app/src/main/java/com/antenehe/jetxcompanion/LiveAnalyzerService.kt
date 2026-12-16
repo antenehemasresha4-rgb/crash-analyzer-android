@@ -345,7 +345,7 @@ class LiveAnalyzerService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = TextView(this).apply {
-            text = "FORECAST ACTIVE • ቀጣይ ክልል"
+            text = "SCREEN READER • ቀጣይ ክልል"
             textSize = 14f
             setTextColor(0xFFFFD735.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -441,8 +441,8 @@ class LiveAnalyzerService : Service() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "JX live screen/audio analyzer", NotificationManager.IMPORTANCE_LOW)
-            channel.description = "Shown while user-approved screen and game-audio analysis is active."
+            val channel = NotificationChannel(CHANNEL_ID, "JX live screen reader", NotificationManager.IMPORTANCE_LOW)
+            channel.description = "Shown while user-approved continuous screen reading is active."
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
@@ -458,7 +458,7 @@ class LiveAnalyzerService : Service() {
         else Notification.Builder(this)
         return builder.setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle("JX Live Analyzer is active")
-            .setContentText("Screen OCR and playback-audio monitoring are running on this device.")
+            .setContentText("Screen OCR is running locally on this device.")
             .setContentIntent(openApp)
             .setOngoing(true)
             .build()
@@ -469,7 +469,6 @@ class LiveAnalyzerService : Service() {
         LiveState.setRunning(this, false)
         if (wasRunning) LiveState.setStatus(this, "Live analysis stopped.")
         mainHandler.removeCallbacks(overlayUpdater)
-        audioRunning = false
         try { virtualDisplay?.release() } catch (_: Exception) {}
         virtualDisplay = null
         try { imageReader?.setOnImageAvailableListener(null, null) } catch (_: Exception) {}

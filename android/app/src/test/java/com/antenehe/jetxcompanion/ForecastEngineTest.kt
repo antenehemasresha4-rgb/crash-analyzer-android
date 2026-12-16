@@ -11,8 +11,8 @@ class ForecastEngineTest {
 
     @Test fun appliesFiniteSampleConformalOrderStatisticCorrection() {
         val estimate = ForecastEngine.estimate((1..40).map { it.toDouble() })!!
-        assertEquals(5.0, estimate.lower, 0.0001)
-        assertEquals(36.0, estimate.upper, 0.0001)
+        assertEquals(4.0, estimate.lower, 0.0001)
+        assertEquals(37.0, estimate.upper, 0.0001)
         assertEquals(40, estimate.sampleCount)
         assertEquals(80, estimate.nominalCoveragePercent)
     }
@@ -20,8 +20,8 @@ class ForecastEngineTest {
     @Test fun usesOnlyMostRecentTwoHundredRounds() {
         val estimate = ForecastEngine.estimate((1..250).map { it.toDouble() })!!
         assertEquals(200, estimate.sampleCount)
-        assertEquals("recent-window lower bound; estimate=$estimate", 71.0, estimate.lower, 0.0001)
-        assertEquals(230.0, estimate.upper, 0.0001)
+        assertEquals("recent-window lower bound; estimate=$estimate", 70.0, estimate.lower, 0.0001)
+        assertEquals(231.0, estimate.upper, 0.0001)
     }
 
     @Test fun walkForwardBacktestUsesOnlyEarlierRounds() {

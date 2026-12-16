@@ -47,16 +47,16 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           mkdir -p release
-          cp "$APK" release/JX-Live-Range-v1.5.2-debug.apk
+          cp "$APK" release/JX-Live-Range-v1.5.3-debug.apk
           (
             cd release
-            sha256sum JX-Live-Range-v1.5.2-debug.apk > SHA256SUMS.txt
+            sha256sum JX-Live-Range-v1.5.3-debug.apk > SHA256SUMS.txt
           )
 
       - name: Upload verified APK and SHA-256
         uses: actions/upload-artifact@v7
         with:
-          name: JX-Live-Range-v1.5.2-APK
+          name: JX-Live-Range-v1.5.3-APK
           path: release/*
           if-no-files-found: error
           retention-days: 90

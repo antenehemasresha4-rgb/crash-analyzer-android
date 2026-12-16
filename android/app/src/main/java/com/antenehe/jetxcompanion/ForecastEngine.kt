@@ -43,8 +43,8 @@ object ForecastEngine {
 
         val sorted = recent.sorted()
         // Split the allowed tail error evenly. The +1 is the finite-sample
-        // conformal correction; order statistics are used without interpolation.
-        val tailCount = kotlin.math.ceil((sorted.size + 1) * misCoverage / 2.0).toInt()
+        // conformal correction; floor keeps the two-sided tail error at or below alpha.
+        val tailCount = kotlin.math.floor((sorted.size + 1) * misCoverage / 2.0).toInt()
         if (tailCount < 1 || tailCount * 2 > sorted.size) return null
 
         return Estimate(

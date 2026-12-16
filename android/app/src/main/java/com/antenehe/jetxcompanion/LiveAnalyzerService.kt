@@ -75,7 +75,7 @@ class LiveAnalyzerService : Service() {
     private val overlayUpdater = object : Runnable {
         override fun run() {
             overlayLabel?.text = RangeStore.panelRange(this@LiveAnalyzerService)
-            panelDetail?.text = RangeStore.panelSubtext(this@LiveAnalyzerService) + "  •  " + if (LiveState.isRunning(this@LiveAnalyzerService)) "SCREEN READER ACTIVE" else "PAUSED"
+            panelDetail?.text = RangeStore.panelStatus(this@LiveAnalyzerService)
             mainHandler.postDelayed(this, 650L)
         }
     }
@@ -333,7 +333,7 @@ class LiveAnalyzerService : Service() {
 
     private fun createOverlay() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        val panelWidth = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(260)).coerceAtMost(dp(320))
+        val panelWidth = minOf(dp(320), (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(220)))
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -351,7 +351,7 @@ class LiveAnalyzerService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = TextView(this).apply {
-            text = "SCREEN READER • ቀጣይ ክልል"
+            text = "NEXT FLIGHT • RANGE ESTIMATE"
             textSize = 14f
             setTextColor(0xFFFFD735.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)

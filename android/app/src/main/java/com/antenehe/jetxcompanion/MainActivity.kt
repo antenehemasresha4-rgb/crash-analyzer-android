@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -51,7 +52,17 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(8, 19, 31))
         }
         scroll.addView(root)
+        // Android 15+ enforces edge-to-edge for apps targeting API 35+.
+        // Apply system-bar insets so controls remain visible on modern devices.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            scroll.setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                view.setPadding(0, bars.top, 0, bars.bottom)
+                insets
+            }
+        }
         setContentView(scroll)
+        scroll.requestApplyInsets()
 
         root.addView(text("JX / LIVE SCREEN ANALYZER", 13f, 0xFF61E0C0.toInt(), true), margin(0, 0, 0, 8))
         root.addView(text("KonjoBet JetX – Live Reader", 24f, Color.WHITE, true), margin(0, 0, 0, 6))

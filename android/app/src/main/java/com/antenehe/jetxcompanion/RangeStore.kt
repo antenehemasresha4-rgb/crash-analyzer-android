@@ -39,16 +39,21 @@ object RangeStore {
     }
 
     fun panelRange(context: Context): String {
-        val latest = values(context).takeLast(200)
-        if (latest.size < MINIMUM) return "ውሂብ እየተሰበሰበ ነው"
-        val sorted = latest.sorted()
-        return format(quantile(sorted, 0.10)) + "  –  " + format(quantile(sorted, 0.90))
+        val all = values(context)
+        val estimate = ForecastEngine.estimate(all) ?: return "30 ዙር እስኪሞላ ይጠብቁ"
+        return "ከ " + format(estimate.lower) + " እስከ " + format(estimate.upper)
     }
 
     fun panelSubtext(context: Context): String {
-        val count = values(context).size
-        return if (count < MINIMUM) "የተመዘገቡ ዙሮች: $count / $MINIMUM  •  ቢያንስ 30 ያስፈልጋሉ"
-        else "የተመዘገቡ ዙሮች: $count  •  የቀደሙ ውጤቶች ስታቲስቲክስ"
+        val all = values(context)
+        val estimate = ForecastEngine.estimate(all)
+            ?: return "የተመዘገቡ ዙሮች: ${all.size} / ${ForecastEngine.MINIMUM_SAMPLES}  •  ግምት ለማሳየት ተጨማሪ ውሂብ ያስፈልጋል"
+        val backtest = ForecastEngine.walkForwardBacktest(all)
+        val coverage = if (backtest.tested > 0)
+            " •  የቀድሞ የwalk-forward ሽፋን: " + String.format(Locale.US, "%.1f", backtest.coveragePercent) + "% (n=${backtest.tested})"
+        else
+            " •  የbacktest ውሂብ ገና አልበቃም"
+        return "የተጠቀሙ ዙሮች: ${estimate.sampleCount} • 10ኛ–90ኛ percentile" + coverage
     }
 
     fun validationLine(context: Context): String {

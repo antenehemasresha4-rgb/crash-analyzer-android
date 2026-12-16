@@ -8,12 +8,11 @@ object LiveState {
     private const val KEY_RUNNING = "running"
     private const val KEY_STATUS = "status"
     private const val KEY_CURRENT = "current"
-    private const val KEY_AUDIO = "audio"
 
     fun setRunning(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_RUNNING, value).apply()
         if (!value) {
-            prefs(context).edit().remove(KEY_CURRENT).putString(KEY_AUDIO, "stopped").apply()
+            prefs(context).edit().remove(KEY_CURRENT).apply()
         }
     }
 
@@ -32,15 +31,10 @@ object LiveState {
         editor.apply()
     }
 
-    fun setAudio(context: Context, value: String) {
-        prefs(context).edit().putString(KEY_AUDIO, value).apply()
-    }
-
     fun line(context: Context): String {
         val current = prefs(context).getString(KEY_CURRENT, null)?.toDoubleOrNull()
-        val audio = prefs(context).getString(KEY_AUDIO, "audio pending").orEmpty()
         val now = if (current == null) "LIVE OCR waiting" else "LIVE " + String.format(Locale.US, "%.2f×", current)
-        return now + " | " + RangeStore.line(context) + " | " + audio
+        return now + " | " + RangeStore.line(context)
     }
 
     private fun prefs(context: Context) =

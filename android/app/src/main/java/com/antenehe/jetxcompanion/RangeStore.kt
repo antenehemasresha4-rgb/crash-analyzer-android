@@ -38,11 +38,14 @@ object RangeStore {
         return "የታሪክ 80% ክልል: " + format(estimate.lower) + "–" + format(estimate.upper)
     }
 
-    fun panelRange(context: Context): String {
-        val estimate = ForecastEngine.estimate(values(context))
-            ?: return "40 ዙር እስኪሞላ ይጠብቁ"
-        return "ከ " + format(estimate.lower) + " እስከ " + format(estimate.upper)
+    fun panelLine(context: Context): String {
+        val all = values(context)
+        val estimate = ForecastEngine.estimate(all)
+            ?: return "READING • ${all.size}/${MINIMUM} ROUNDS"
+        return "FORECAST ACTIVE • ${format(estimate.lower)}–${format(estimate.upper)}"
     }
+
+    fun panelRange(context: Context): String = panelLine(context)
 
     fun panelSubtext(context: Context): String {
         val all = values(context)

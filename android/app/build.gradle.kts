@@ -4,13 +4,13 @@ plugins {
 }
 android {
     namespace = "com.antenehe.jetxcompanion"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.antenehe.jetxcompanion.v130"
         minSdk = 23
         targetSdk = 32
-        versionCode = 10
-        versionName = "1.5.4"
+        versionCode = 11
+        versionName = "1.5.5"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

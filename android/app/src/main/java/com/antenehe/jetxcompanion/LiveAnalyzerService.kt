@@ -55,7 +55,6 @@ class LiveAnalyzerService : Service() {
     private var windowManager: WindowManager? = null
     private var overlay: LinearLayout? = null
     private var overlayLabel: TextView? = null
-    private var panelDetail: TextView? = null
     private var overlayParams: WindowManager.LayoutParams? = null
     private var screenWidth = 0
     private var screenHeight = 0
@@ -74,9 +73,8 @@ class LiveAnalyzerService : Service() {
 
     private val overlayUpdater = object : Runnable {
         override fun run() {
-            overlayLabel?.text = RangeStore.panelRange(this@LiveAnalyzerService)
-            panelDetail?.text = RangeStore.panelSubtext(this@LiveAnalyzerService) + "  •  " + if (LiveState.isRunning(this@LiveAnalyzerService)) "SCREEN READER ACTIVE" else "PAUSED"
-            mainHandler.postDelayed(this, 650L)
+            overlayLabel?.text = RangeStore.panelLine(this@LiveAnalyzerService)
+            mainHandler.postDelayed(this, 450L)
         }
     }
 
@@ -333,63 +331,40 @@ class LiveAnalyzerService : Service() {
 
     private fun createOverlay() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        val panelWidth = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(260)).coerceAtMost(dp(320))
+        val availableWidth = (resources.displayMetrics.widthPixels - dp(20)).coerceAtLeast(dp(220))
+        val panelWidth = availableWidth.coerceAtMost(dp(320))
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(9), dp(8), dp(9))
             background = GradientDrawable().apply {
                 setColor(0xF20A1422.toInt())
-                cornerRadius = dp(20).toFloat()
+                cornerRadius = dp(16).toFloat()
                 setStroke(dp(1), 0xFFFFD735.toInt())
             }
             elevation = dp(8).toFloat()
         }
 
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val heading = TextView(this).apply {
-            text = "SCREEN READER • ቀጣይ ክልል"
-            textSize = 14f
-            setTextColor(0xFFFFD735.toInt())
+        overlayLabel = TextView(this).apply {
+            text = RangeStore.panelLine(this@LiveAnalyzerService)
+            textSize = 13f
+            setTextColor(0xFFFFDFA6.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER_VERTICAL
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        header.addView(heading, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(overlayLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
         val close = TextView(this).apply {
             text = "×"
-            textSize = 18f
+            textSize = 20f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(dp(12), 0, dp(2), 0)
+            setPadding(dp(9), 0, dp(3), 0)
             setOnClickListener { stopSelf() }
         }
-        header.addView(close)
-        root.addView(header)
-
-        overlayLabel = TextView(this).apply {
-            text = RangeStore.panelRange(this@LiveAnalyzerService)
-            textSize = 18f
-            setTextColor(Color.WHITE)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(5), 0, dp(3))
-            isSingleLine = true
-        }
-        root.addView(overlayLabel, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
-
-        val detail = TextView(this).apply {
-            text = RangeStore.panelSubtext(this@LiveAnalyzerService)
-            textSize = 11.5f
-            setTextColor(0xFFB9C6D5.toInt())
-            gravity = Gravity.CENTER
-            isSingleLine = true
-        }
-        panelDetail = detail
-        root.addView(detail)
+        root.addView(close)
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY

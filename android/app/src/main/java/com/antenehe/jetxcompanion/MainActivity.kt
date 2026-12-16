@@ -93,9 +93,9 @@ class MainActivity : Activity() {
             refresh()
         }, margin(0, 0, 0, 14))
 
-        root.addView(text("እንዴት ይሰራል፦ START ከተጫነ በኋላ Android የScreen capture ፈቃድ ይጠይቃል። በsystem dialog ውስጥ Start now በመጫን ሙሉ screen እንዲጋራ ይፍቀዱ፣ ከዚያ Chrome ውስጥ KonjoBet JetX ይክፈቱ። Floating panel የታሪክ ውጤቶችን የ10ኛ–90ኛ percentile ክልል እና audio capture ሁኔታ ያሳያል። ይህ ቀጣይ ውጤት ትንበያ አይደለም።", 13f, 0xFF9EB0C4.toInt()), margin(0, 0, 0, 8))
+        root.addView(text("እንዴት ይሰራል፦ START ከተጫነ በኋላ Android የScreen capture ፈቃድ ይጠይቃል። በsystem dialog ውስጥ Start now በመጫን ሙሉ screen እንዲጋራ ይፍቀዱ፣ ከዚያ Chrome ውስጥ KonjoBet JetX ይክፈቱ። Floating panel የተነበቡ ዙሮች ሲበቁ FORECAST ACTIVE እና የቁጥር ክልሉን ያሳያል። ይህ የታሪክ ክልል ነው፤ RNG ቀጣዩን በረራ በእርግጠኝነት አይተነብይም።", 13f, 0xFF9EB0C4.toInt()), margin(0, 0, 0, 8))
 
-        root.addView(text("ገደቦች፦ OCR ቁጥሩ በግልጽ ካልታየ ሊያመልጠው ይችላል። Chrome/ጌሙ የplayback audio capture ካገደው ድምፅ አይነበብም። የድምፅ ምልክት ብቻ የcrash point አያረጋግጥም፤ የሚታየው multiplier ነው ዋናው መረጃ። ይህ ቀጣዩን RNG አያውቅም እና ውርርድ ውጤት ዋስትና አይሰጥም።", 12f, 0xFF9EB0C4.toInt()), margin(0, 12, 0, 8))
+        root.addView(text("ገደቦች፦ OCR ቁጥሩ በግልጽ ካልታየ ሊያመልጠው ይችላል። የታሪክ ክልሉ የቀጣዩን RNG ውጤት አያውቅም። ይህ ቀጣዩን RNG አያውቅም እና ውርርድ ውጤት ዋስትና አይሰጥም።", 12f, 0xFF9EB0C4.toInt()), margin(0, 12, 0, 8))
     }
 
     private fun startLiveFlow() {
@@ -105,15 +105,6 @@ class MainActivity : Activity() {
                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)),
                 REQUEST_OVERLAY
             )
-            return
-        }
-        requestScreenCapture()
-    }
-
-    private fun requestAudioAndCapture() {
-        if (Build.VERSION.SDK_INT >= 23 &&
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_AUDIO)
             return
         }
         requestScreenCapture()

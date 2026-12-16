@@ -32,10 +32,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Gradle 8.9
+      - name: Set up Gradle 8.13
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.13"
 
       - name: Run unit tests and assemble debug APK
         run: gradle -p android --no-daemon testDebugUnitTest assembleDebug
@@ -47,16 +47,16 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           mkdir -p release
-          cp "$APK" release/JX-Live-Range-v1.5.4-debug.apk
+          cp "$APK" release/JX-Live-Range-v1.5.5-debug.apk
           (
             cd release
-            sha256sum JX-Live-Range-v1.5.4-debug.apk > SHA256SUMS.txt
+            sha256sum JX-Live-Range-v1.5.5-debug.apk > SHA256SUMS.txt
           )
 
       - name: Upload verified APK and SHA-256
         uses: actions/upload-artifact@v7
         with:
-          name: JX-Live-Range-v1.5.4-APK
+          name: JX-Live-Range-v1.5.5-APK
           path: release/*
           if-no-files-found: error
           retention-days: 90

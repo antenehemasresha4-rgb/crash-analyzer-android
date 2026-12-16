@@ -59,6 +59,8 @@ class LiveAnalyzerService : Service() {
     private var overlayParams: WindowManager.LayoutParams? = null
     private var screenWidth = 0
     private var screenHeight = 0
+    private var captureWidth = 0
+    private var captureHeight = 0
     private var ocrFrameWidth = 0
     private var ocrFrameHeight = 0
     private var isOcrBusy = false
@@ -147,14 +149,18 @@ class LiveAnalyzerService : Service() {
         screenHeight = metrics.heightPixels.coerceAtLeast(1)
         val density = metrics.densityDpi
 
-        val reader = ImageReader.newInstance(screenWidth, screenHeight, PixelFormat.RGBA_8888, 2)
+        // Downscale the mirrored display before pixels enter the OCR pipeline.
+        // 75% dimensions retain readable multiplier glyphs while reducing pixel work by ~44%.
+        captureWidth = (screenWidth * 0.75f).toInt().coerceAtLeast(480)
+        captureHeight = (screenHeight * 0.75f).toInt().coerceAtLeast(800)
+        val reader = ImageReader.newInstance(captureWidth, captureHeight, PixelFormat.RGBA_8888, 2)
         imageReader = reader
         reader.setOnImageAvailableListener({ source -> inspectLatestImage(source) }, workerHandler)
 
         virtualDisplay = activeProjection.createVirtualDisplay(
             "JX Live Screen Reader",
-            screenWidth,
-            screenHeight,
+            captureWidth,
+            captureHeight,
             density,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             reader.surface,
@@ -166,7 +172,7 @@ class LiveAnalyzerService : Service() {
     private fun inspectLatestImage(source: ImageReader) {
         val image = try { source.acquireLatestImage() } catch (_: Exception) { null } ?: return
         val now = SystemClock.elapsedRealtime()
-        if (isOcrBusy || now - lastOcrAt < 250L) {
+        if (isOcrBusy || now - lastOcrAt < 180L) {
             image.close()
             return
         }
@@ -277,7 +283,7 @@ class LiveAnalyzerService : Service() {
         if (candidate != null) {
             updateFlight(candidate.value, now)
         } else if (currentFlightMax != null) {
-            if (now - lastMultiplierAt >= 2850L && multiplierSamples >= 2) {
+            if (now - lastMultiplierAt >= 1350L && multiplierSamples >= 2) {
                 finishFlight(currentFlightMax!!, "screen reset")
             }
         }

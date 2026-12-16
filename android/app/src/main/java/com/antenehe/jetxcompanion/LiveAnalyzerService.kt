@@ -13,9 +13,6 @@ import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioRecord
 import android.media.Image
 import android.media.ImageReader
 import android.media.projection.MediaProjection
@@ -38,9 +35,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import kotlin.math.abs
-import kotlin.math.ln
-import kotlin.math.sqrt
 import java.util.Locale
 
 class LiveAnalyzerService : Service() {
@@ -49,7 +43,6 @@ class LiveAnalyzerService : Service() {
         const val EXTRA_RESULT_DATA = "screen_result_data"
         private const val CHANNEL_ID = "jx_live_analyzer"
         private const val NOTIFICATION_ID = 8120
-        private const val SAMPLE_RATE = 16000
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -59,8 +52,6 @@ class LiveAnalyzerService : Service() {
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
     private var recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    private var audioRecord: AudioRecord? = null
-    private var audioThread: Thread? = null
     private var windowManager: WindowManager? = null
     private var overlay: LinearLayout? = null
     private var overlayLabel: TextView? = null
@@ -78,21 +69,11 @@ class LiveAnalyzerService : Service() {
     private var multiplierSamples = 0
     private var flightStartValue = 0.0
     private var flightAdvanced = false
-    @Volatile private var lastAudioCueAt = 0L
-    @Volatile private var audioRunning = false
-    @Volatile private var audioHadSignal = false
-    private var audioStartedAt = 0L
-    private var noiseFloorDb = -65.0
-    private var audioSamplesSeen = 0
 
     private val overlayUpdater = object : Runnable {
         override fun run() {
             overlayLabel?.text = RangeStore.panelRange(this@LiveAnalyzerService)
-            panelDetail?.text = RangeStore.panelSubtext(this@LiveAnalyzerService) + "  •  " + if (LiveState.isRunning(this@LiveAnalyzerService)) "LIVE OCR" else "PAUSED"
-            if (audioRunning && !audioHadSignal &&
-                SystemClock.elapsedRealtime() - audioStartedAt > 8000L) {
-                LiveState.setAudio(this@LiveAnalyzerService, "audio silent / Chrome may block capture")
-            }
+            panelDetail?.text = RangeStore.panelSubtext(this@LiveAnalyzerService) + "  •  " + if (LiveState.isRunning(this@LiveAnalyzerService)) "SCREEN READER ACTIVE" else "PAUSED"
             mainHandler.postDelayed(this, 650L)
         }
     }
@@ -180,7 +161,6 @@ class LiveAnalyzerService : Service() {
             null,
             workerHandler
         )
-        startPlaybackAudioCapture(activeProjection)
     }
 
     private fun inspectLatestImage(source: ImageReader) {
@@ -345,92 +325,6 @@ class LiveAnalyzerService : Service() {
         LiveState.setCurrent(this, null)
     }
 
-    private fun startPlaybackAudioCapture(activeProjection: MediaProjection) {
-        if (Build.VERSION.SDK_INT < 29) {
-            LiveState.setAudio(this, "playback audio requires Android 10+")
-            return
-        }
-        try {
-            val channelMask = AudioFormat.CHANNEL_IN_MONO
-            val encoding = AudioFormat.ENCODING_PCM_16BIT
-            val minBytes = AudioRecord.getMinBufferSize(SAMPLE_RATE, channelMask, encoding)
-            if (minBytes <= 0) throw IllegalStateException("AudioRecord buffer unavailable")
-
-            val captureConfig = android.media.AudioPlaybackCaptureConfiguration.Builder(activeProjection)
-                .addMatchingUsage(AudioAttributes.USAGE_GAME)
-                .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-                .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                .build()
-
-            val format = AudioFormat.Builder()
-                .setEncoding(encoding)
-                .setSampleRate(SAMPLE_RATE)
-                .setChannelMask(channelMask)
-                .build()
-
-            val recorder = AudioRecord.Builder()
-                .setAudioFormat(format)
-                .setBufferSizeInBytes((minBytes * 2).coerceAtLeast(8192))
-                .setAudioPlaybackCaptureConfig(captureConfig)
-                .build()
-
-            if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-                recorder.release()
-                throw IllegalStateException("Playback audio capture not initialized")
-            }
-            recorder.startRecording()
-            audioRecord = recorder
-            audioRunning = true
-            audioStartedAt = SystemClock.elapsedRealtime()
-            LiveState.setAudio(this, "audio playback capture active")
-            audioThread = Thread({ monitorAudio(recorder) }, "jx-audio-monitor").apply {
-                isDaemon = true
-                start()
-            }
-        } catch (e: Exception) {
-            audioRunning = false
-            LiveState.setAudio(this, "audio blocked / unavailable: " + (e.message ?: "permission or player policy"))
-        }
-    }
-
-    private fun monitorAudio(recorder: AudioRecord) {
-        val samples = ShortArray(2048)
-        while (audioRunning && !Thread.currentThread().isInterrupted) {
-            val read = try { recorder.read(samples, 0, samples.size, AudioRecord.READ_BLOCKING) }
-            catch (_: Exception) { break }
-            if (read <= 0) continue
-
-            var squareSum = 0.0
-            for (i in 0 until read) {
-                val sample = samples[i].toDouble()
-                squareSum += sample * sample
-            }
-            val rms = sqrt(squareSum / read)
-            val db = if (rms <= 0.0) -90.0 else 20.0 * (ln(rms / 32768.0) / ln(10.0))
-            audioSamplesSeen += 1
-            if (audioSamplesSeen <= 12) {
-                noiseFloorDb = if (audioSamplesSeen == 1) db else noiseFloorDb * 0.82 + db * 0.18
-                continue
-            }
-
-            val isTransient = db > noiseFloorDb + 11.0 && db > -44.0
-            if (!isTransient) noiseFloorDb = noiseFloorDb * 0.98 + db * 0.02
-
-            val now = SystemClock.elapsedRealtime()
-            if (isTransient && now - lastAudioCueAt > 1750L) {
-                lastAudioCueAt = now
-                audioHadSignal = true
-                mainHandler.post {
-                    if (audioRunning) LiveState.setAudio(this, "audio transient detected")
-                }
-            } else if (now - lastAudioCueAt > 2200L) {
-                mainHandler.post {
-                    if (audioRunning) LiveState.setAudio(this, if (audioHadSignal) "audio monitored" else "audio capture active")
-                }
-            }
-        }
-    }
-
     private fun createOverlay() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         val panelWidth = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(260)).coerceAtMost(dp(320))
@@ -451,7 +345,7 @@ class LiveAnalyzerService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = TextView(this).apply {
-            text = "ቀጣዩ በረራ • የታሪክ ክልል"
+            text = "FORECAST ACTIVE • ቀጣይ ክልል"
             textSize = 14f
             setTextColor(0xFFFFD735.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -470,7 +364,7 @@ class LiveAnalyzerService : Service() {
 
         overlayLabel = TextView(this).apply {
             text = RangeStore.panelRange(this@LiveAnalyzerService)
-            textSize = 23f
+            textSize = 18f
             setTextColor(Color.WHITE)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
@@ -576,11 +470,6 @@ class LiveAnalyzerService : Service() {
         if (wasRunning) LiveState.setStatus(this, "Live analysis stopped.")
         mainHandler.removeCallbacks(overlayUpdater)
         audioRunning = false
-        try { audioRecord?.stop() } catch (_: Exception) {}
-        try { audioRecord?.release() } catch (_: Exception) {}
-        audioRecord = null
-        try { audioThread?.interrupt() } catch (_: Exception) {}
-        audioThread = null
         try { virtualDisplay?.release() } catch (_: Exception) {}
         virtualDisplay = null
         try { imageReader?.setOnImageAvailableListener(null, null) } catch (_: Exception) {}

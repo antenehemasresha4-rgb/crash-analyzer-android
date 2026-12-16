@@ -451,7 +451,7 @@ class LiveAnalyzerService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = TextView(this).apply {
-            text = "የቀደሙ ዙሮች • ስታቲስቲክስ"
+            text = "ቀጣዩ በረራ • ግምታዊ ክልል"
             textSize = 14f
             setTextColor(0xFFFFD735.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -470,7 +470,7 @@ class LiveAnalyzerService : Service() {
 
         overlayLabel = TextView(this).apply {
             text = RangeStore.panelRange(this@LiveAnalyzerService)
-            textSize = 27f
+            textSize = 23f
             setTextColor(Color.WHITE)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER

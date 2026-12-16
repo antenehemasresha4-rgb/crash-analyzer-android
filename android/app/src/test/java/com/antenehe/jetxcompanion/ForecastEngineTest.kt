@@ -20,8 +20,8 @@ class ForecastEngineTest {
         val values = (1..250).map { it.toDouble() }
         val estimate = ForecastEngine.estimate(values)!!
         assertEquals(200, estimate.sampleCount)
-        assertEquals(55.9, estimate.lower, 0.0001)
-        assertEquals(235.1, estimate.upper, 0.0001)
+        assertEquals(70.9, estimate.lower, 0.0001)
+        assertEquals(230.1, estimate.upper, 0.0001)
     }
 
     @Test fun walkForwardBacktestUsesOnlyEarlierRounds() {

@@ -56,7 +56,7 @@ object RangeStore {
         } else {
             " • የwalk-forward ሙከራ ገና አልበቃም"
         }
-        return "80% nominal conformal • ${estimate.sampleCount} ዙሮች" + coverage
+        return "FORECAST ACTIVE • 80% የታሪክ ክልል • ${estimate.sampleCount} ዙሮች" + coverage
     }
 
     fun validationLine(context: Context): String {

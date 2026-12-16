@@ -40,3 +40,11 @@ The bundled Latin OCR model works offline after installation. Android OS playbac
 
 ## Install compatibility
 v1.3.0 uses a new application ID (`com.antenehe.jetxcompanion.v130`) so it can be installed alongside older debug builds signed by different temporary CI debug keys. This avoids requiring removal of the older app and preserves its locally stored history. The v1.3.0 installation starts with a fresh local history.
+
+
+## v1.4.0 — Next-flight range estimate
+- The floating panel now displays an estimated next-flight interval as "ከ X እስከ Y".
+- The interval is the 10th–90th percentile of up to the latest 200 automatically OCR-recorded completed rounds; at least 30 valid rounds are required.
+- A walk-forward historical backtest checks each round only against an interval built from earlier rounds and reports the observed coverage and test count.
+- This is a descriptive historical estimate, not a verified forecast, probability guarantee, or betting advantage. The hidden JetX RNG is not accessible.
+- All calculations remain on-device; no cloud service or paid API is used.

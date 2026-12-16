@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/jetx-floating-range-overlay
+      - feature/next-flight-range-forecast-v1.4.0
     paths:
       - "android/**"
       - ".github/workflows/android.yml"

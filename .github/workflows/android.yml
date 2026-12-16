@@ -9,26 +9,55 @@ on:
       - "android/**"
       - ".github/workflows/android.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Test and package Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
+
       - name: Set up Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
-      - name: Build debug APK
+
+      - name: Run unit tests and assemble debug APK
         run: gradle -p android --no-daemon testDebugUnitTest assembleDebug
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+
+      - name: Verify APK and create checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          mkdir -p release
+          cp "$APK" release/JX-Live-Range-v1.5.0-debug.apk
+          (
+            cd release
+            sha256sum JX-Live-Range-v1.5.0-debug.apk > SHA256SUMS.txt
+          )
+
+      - name: Upload verified APK and SHA-256
+        uses: actions/upload-artifact@v7
         with:
-          name: jetx-range-companion-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: JX-Live-Range-v1.5.0-APK
+          path: release/*
           if-no-files-found: error
+          retention-days: 90
+          compression-level: 0

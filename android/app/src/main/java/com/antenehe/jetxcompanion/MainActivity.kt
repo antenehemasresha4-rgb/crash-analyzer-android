@@ -1,6 +1,5 @@
 package com.antenehe.jetxcompanion
 
-import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
@@ -14,7 +13,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import android.content.pm.PackageManager
 import android.graphics.Color
 
 class MainActivity : Activity() {
@@ -24,7 +22,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_OVERLAY = 401
-        private const val REQUEST_AUDIO = 402
         private const val REQUEST_CAPTURE = 403
     }
 
@@ -40,7 +37,7 @@ class MainActivity : Activity() {
             refresh()
             if (pendingOverlayPermission) {
                 pendingOverlayPermission = false
-                if (Settings.canDrawOverlays(this)) requestAudioAndCapture()
+                if (Settings.canDrawOverlays(this)) requestScreenCapture()
                 else status.text = "Overlay permission አልተፈቀደም።"
             }
         }
@@ -58,9 +55,9 @@ class MainActivity : Activity() {
 
         root.addView(text("JX / LIVE SCREEN ANALYZER", 13f, 0xFF61E0C0.toInt(), true), margin(0, 0, 0, 8))
         root.addView(text("KonjoBet JetX – Live Reader", 24f, Color.WHITE, true), margin(0, 0, 0, 6))
-        root.addView(text("Chrome ላይ የሚታየውን multiplier በScreen Capture + OCR በቀጥታ ያነባል። የጨዋታውን ድምፅ በAndroid playback-audio capture ለማዳመጥ ይሞክራል።", 14f, 0xFFB4C4D7.toInt()), margin(0, 0, 0, 14))
+        root.addView(text("Chrome ላይ የሚታየውን JetX multiplier በቀጥታ Screen Capture + OCR ያነባል። የተነበበው ውጤት በስልኩ ላይ ብቻ ይተነተናል።", 14f, 0xFFB4C4D7.toInt()), margin(0, 0, 0, 14))
 
-        val privacy = text("ፈቃዶች፦ Android የScreen capture ማረጋገጫ፣ RECORD_AUDIO (playback audio capture) እና Display over other apps ይጠይቃል። ስክሪኑና ድምፁ በስልኩ ላይ ብቻ ይተነተናሉ፤ ወደ server አይላኩም።", 13f, 0xFFFFDFA6.toInt())
+        val privacy = text("ፈቃዶች፦ Display over other apps እና Android Screen Capture ብቻ። Android የScreen Capture ማረጋገጫውን “recording or casting” ብሎ ሊጠራው ይችላል፤ ይህ app ምንም video/audio ፋይል አይቀርጽም። ስክሪኑ በRAM ውስጥ በአካባቢው OCR ይነበባል፤ ወደ server አይላክም።", 13f, 0xFFFFDFA6.toInt())
         privacy.setPadding(dp(12), dp(12), dp(12), dp(12))
         privacy.setBackgroundColor(0xFF2B271D.toInt())
         root.addView(privacy, margin(0, 0, 0, 14))
@@ -85,7 +82,7 @@ class MainActivity : Activity() {
             }
         }, margin(0, 0, 0, 8))
 
-        root.addView(button("2. START LIVE SCREEN + AUDIO", true) {
+        root.addView(button("2. START CONTINUOUS SCREEN READER", true) {
             startLiveFlow()
         }, margin(0, 0, 0, 8))
 
@@ -110,7 +107,7 @@ class MainActivity : Activity() {
             )
             return
         }
-        requestAudioAndCapture()
+        requestScreenCapture()
     }
 
     private fun requestAudioAndCapture() {
@@ -123,20 +120,9 @@ class MainActivity : Activity() {
     }
 
     private fun requestScreenCapture() {
+        // Android may label this consent "recording or casting". We inspect frames in memory only.
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_CAPTURE)
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_AUDIO) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                requestScreenCapture()
-            } else {
-                Toast.makeText(this, "Audio ፈቃድ አልተሰጠም፤ screen OCR ብቻ ይቀጥላል።", Toast.LENGTH_LONG).show()
-                requestScreenCapture()
-            }
-        }
     }
 
     @Deprecated("Uses Android's compatibility Activity result callback")
@@ -151,7 +137,7 @@ class MainActivity : Activity() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service)
                 else startService(service)
                 LiveState.setRunning(this, true)
-                status.text = "Live permission ተሰጥቷል። Screen + audio analysis እየጀመረ ነው..."
+                status.text = "SCREEN READER ACTIVATED • Chrome ውስጥ JetX ይክፈቱ።"
             } else {
                 status.text = "Screen capture ፈቃድ ተሰርዟል።"
             }

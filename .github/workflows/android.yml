@@ -1,13 +1,16 @@
 name: Android APK
+
 on:
   push:
     branches:
       - feature/jetx-floating-range-overlay
       - feature/next-flight-range-forecast-v1.4.0
       - feature/conformal-range-engine-v1.5.0
+      - feature/android-modernization-v1.5.5
     paths:
       - "android/**"
       - ".github/workflows/android.yml"
+      - "README.md"
   workflow_dispatch:
 
 permissions:
@@ -21,7 +24,7 @@ jobs:
   build:
     name: Test and package Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -32,12 +35,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Gradle 8.9
+      - name: Set up Gradle 9.8.1
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.9"
+          gradle-version: "9.8.1"
 
-      - name: Run unit tests and assemble debug APK
+      - name: Run unit tests and assemble Android 16 APK
         run: gradle -p android --no-daemon testDebugUnitTest assembleDebug
 
       - name: Verify APK and create checksum
@@ -47,16 +50,16 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           mkdir -p release
-          cp "$APK" release/JX-Live-Range-v1.5.4-debug.apk
+          cp "$APK" release/JX-Live-Range-v1.5.5-debug.apk
           (
             cd release
-            sha256sum JX-Live-Range-v1.5.4-debug.apk > SHA256SUMS.txt
+            sha256sum JX-Live-Range-v1.5.5-debug.apk > SHA256SUMS.txt
           )
 
       - name: Upload verified APK and SHA-256
         uses: actions/upload-artifact@v7
         with:
-          name: JX-Live-Range-v1.5.4-APK
+          name: JX-Live-Range-v1.5.5-APK
           path: release/*
           if-no-files-found: error
           retention-days: 90

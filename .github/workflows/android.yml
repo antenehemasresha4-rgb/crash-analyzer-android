@@ -4,6 +4,7 @@ on:
     branches:
       - feature/jetx-floating-range-overlay
       - feature/next-flight-range-forecast-v1.4.0
+      - feature/conformal-range-engine-v1.5.0
     paths:
       - "android/**"
       - ".github/workflows/android.yml"

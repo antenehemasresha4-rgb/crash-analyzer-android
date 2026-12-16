@@ -44,6 +44,13 @@ object RangeStore {
         return "ከ " + format(estimate.lower) + " እስከ " + format(estimate.upper)
     }
 
+    fun panelStatus(context: Context): String {
+        val all = values(context)
+        val estimate = ForecastEngine.estimate(all)
+            ?: return "LIVE READING • CALIBRATING ${all.size}/${MINIMUM}"
+        return "FORECAST ACTIVE • HISTORICAL 80% RANGE • n=${estimate.sampleCount}"
+    }
+
     fun panelSubtext(context: Context): String {
         val all = values(context)
         val estimate = ForecastEngine.estimate(all)
